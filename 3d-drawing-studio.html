@@ -1,0 +1,3424 @@
+<!-- File: 3d-drawing-studio.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D 空間繪圖工作室</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #111827;
+      --panel-2: #0f172a;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #facc15;
+      --danger: #fb7185;
+      --ok: #22c55e;
+      --border: #243044;
+      --input: #1f2937;
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+      --radius: 14px;
+      font-family:
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        "Noto Sans TC",
+        "Microsoft JhengHei",
+        sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: #1e293b;
+      color: var(--text);
+      cursor: pointer;
+      transition:
+        transform 0.12s ease,
+        border-color 0.12s ease,
+        background 0.12s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: #263449;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+    }
+
+    button.danger {
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #fecdd3;
+    }
+
+    button.ok {
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #bbf7d0;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 9px;
+      background: var(--input);
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="checkbox"] {
+      width: auto;
+      transform: translateY(1px);
+    }
+
+    input[type="color"] {
+      height: 38px;
+      padding: 3px;
+    }
+
+    input[type="range"] {
+      padding: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    code,
+    kbd {
+      border-radius: 6px;
+      padding: 2px 5px;
+      background: #020617;
+      color: #bae6fd;
+      font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        Monaco,
+        Consolas,
+        "Liberation Mono",
+        monospace;
+      font-size: 0.92em;
+    }
+
+    #app {
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+
+    #viewport {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(56, 189, 248, 0.1), transparent 30%),
+        radial-gradient(circle at 70% 80%, rgba(250, 204, 21, 0.08), transparent 28%),
+        var(--bg);
+    }
+
+    #viewport canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    #sidebar {
+      width: 380px;
+      max-width: 42vw;
+      height: 100%;
+      overflow-y: auto;
+      padding: 14px;
+      border-left: 1px solid var(--border);
+      background: linear-gradient(180deg, #111827, #0f172a);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      position: sticky;
+      top: -14px;
+      z-index: 3;
+      margin: -14px -14px 12px;
+      padding: 16px 14px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+    }
+
+    .panel-header h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.02em;
+    }
+
+    .panel-header p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .card {
+      margin: 0 0 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(15, 23, 42, 0.72);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: #f8fafc;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row > * {
+      flex: 1 1 0;
+    }
+
+    .row.compact > * {
+      flex: unset;
+    }
+
+    .button-grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .button-grid.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .button-grid.three-col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .button-grid.four-col {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .triple-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .small {
+      font-size: 12px;
+    }
+
+    .coord-box {
+      max-height: 130px;
+      overflow: auto;
+      white-space: pre-wrap;
+      margin: 8px 0 0;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #020617;
+      color: #cbd5e1;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    #hud {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 2;
+      display: grid;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-box {
+      width: min(560px, calc(100vw - 430px));
+      padding: 10px 12px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.72);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      color: #e2e8f0;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .hud-box strong {
+      color: #f8fafc;
+    }
+
+    #toast {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      z-index: 5;
+      max-width: min(620px, 70vw);
+      padding: 10px 14px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 999px;
+      background: rgba(2, 6, 23, 0.86);
+      color: #e0f2fe;
+      box-shadow: var(--shadow);
+      transform: translateX(-50%) translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity 0.18s ease,
+        transform 0.18s ease;
+      font-size: 13px;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .startup-notice {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      z-index: 10;
+      transform: translate(-50%, -50%);
+      width: min(520px, 84vw);
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.94);
+      box-shadow: var(--shadow);
+      text-align: center;
+      line-height: 1.7;
+      color: #e2e8f0;
+    }
+
+    #objectList {
+      min-height: 110px;
+    }
+
+    details.manual {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(15, 23, 42, 0.72);
+      overflow: hidden;
+    }
+
+    details.manual summary {
+      cursor: pointer;
+      padding: 12px;
+      color: #f8fafc;
+      font-weight: 700;
+    }
+
+    .manual-content {
+      padding: 0 12px 12px;
+      color: #cbd5e1;
+      font-size: 13px;
+      line-height: 1.75;
+    }
+
+    .manual-content h3 {
+      margin: 14px 0 6px;
+      font-size: 14px;
+      color: #f8fafc;
+    }
+
+    .manual-content ul,
+    .manual-content ol {
+      padding-left: 20px;
+      margin: 6px 0;
+    }
+
+    @media (max-width: 980px) {
+      #app {
+        flex-direction: column;
+      }
+
+      #sidebar {
+        width: 100%;
+        max-width: none;
+        height: 44%;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+
+      #viewport {
+        height: 56%;
+      }
+
+      .hud-box {
+        width: calc(100vw - 28px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <main id="viewport">
+      <div id="startupNotice" class="startup-notice">
+        正在載入 3D 引擎。若長時間停在此畫面，請確認瀏覽器可載入 Three.js 模組。
+      </div>
+
+      <div id="hud">
+        <div class="hud-box">
+          <div><strong>模式：</strong><span id="statusMode">選取 / 拖曳</span></div>
+          <div><strong>繪圖平面：</strong><span id="statusPlane">XY，偏移 0</span></div>
+          <div><strong>游標座標：</strong><span id="cursorReadout">尚未指向有效空間點</span></div>
+        </div>
+        <div class="hud-box">
+          <strong>提示：</strong><span id="drawHint">左鍵選取物件；拖曳彩色控制軸可移動、旋轉或縮放。右鍵平移，滾輪縮放。</span>
+        </div>
+      </div>
+
+      <div id="toast" aria-live="polite"></div>
+    </main>
+
+    <aside id="sidebar">
+      <header class="panel-header">
+        <h1>3D 空間繪圖工作室</h1>
+        <p>可畫空間線、歪斜線、折線、徒手線、正多面體，並支援拖曳、視角轉換、儲存與匯入。</p>
+      </header>
+
+      <section class="card">
+        <h2>1. 工具模式</h2>
+        <div class="button-grid two-col">
+          <button type="button" class="active" data-mode="select">選取 / 拖曳</button>
+          <button type="button" data-mode="segment">畫線</button>
+          <button type="button" data-mode="polyline">折線</button>
+          <button type="button" data-mode="freehand">徒手線</button>
+          <button type="button" data-mode="polyhedron">正多面體</button>
+          <button type="button" data-mode="measure">測量距離</button>
+        </div>
+
+        <div class="field" style="margin-top: 10px;">
+          <label for="lineType">畫線類型</label>
+          <select id="lineType">
+            <option value="segment">線段：兩點之間</option>
+            <option value="ray">射線：第一點出發，第二點決定方向</option>
+            <option value="infinite">直線：通過第一點，第二點決定方向</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="polyType">正多面體類型</label>
+          <select id="polyType">
+            <option value="tetrahedron">正四面體</option>
+            <option value="cube" selected>立方體 / 正六面體</option>
+            <option value="octahedron">正八面體</option>
+            <option value="dodecahedron">正十二面體</option>
+            <option value="icosahedron">正二十面體</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. 3D 繪圖平面與吸附</h2>
+
+        <div class="field">
+          <label for="activePlane">滑鼠投影平面</label>
+          <select id="activePlane">
+            <option value="XY">XY 平面：固定 z</option>
+            <option value="XZ">XZ 平面：固定 y</option>
+            <option value="YZ">YZ 平面：固定 x</option>
+            <option value="CAMERA">相機平面：平行目前視角</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="planeOffset">平面偏移量</label>
+          <div class="row">
+            <input id="planeOffset" type="number" value="0" step="0.1" />
+            <input id="planeOffsetRange" type="range" min="-20" max="20" value="0" step="0.1" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="snapSize">格點大小</label>
+            <input id="snapSize" type="number" value="1" min="0.01" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="lineVisualLength">射線 / 直線視覺長度</label>
+            <input id="lineVisualLength" type="number" value="60" min="1" step="1" />
+          </div>
+        </div>
+
+        <div class="row compact">
+          <label>
+            <input id="snapEnabled" type="checkbox" checked />
+            格點吸附
+          </label>
+          <label>
+            <input id="snapVertices" type="checkbox" checked />
+            吸附既有頂點
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. 樣式</h2>
+        <div class="row">
+          <div class="field">
+            <label for="drawColor">顏色</label>
+            <input id="drawColor" type="color" value="#38bdf8" />
+          </div>
+          <div class="field">
+            <label for="lineRadius">線粗細</label>
+            <input id="lineRadius" type="number" value="0.04" min="0.005" max="1" step="0.005" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="polySize">多面體尺寸</label>
+            <input id="polySize" type="number" value="2" min="0.05" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="objectOpacity">多面體透明度</label>
+            <input id="objectOpacity" type="number" value="0.92" min="0.05" max="1" step="0.05" />
+          </div>
+        </div>
+
+        <button type="button" id="applySelectedStyleBtn">套用樣式到目前選取物件</button>
+      </section>
+
+      <section class="card">
+        <h2>4. 物件變換</h2>
+        <div class="button-grid three-col">
+          <button type="button" class="active" data-transform="translate">移動</button>
+          <button type="button" data-transform="rotate">旋轉</button>
+          <button type="button" data-transform="scale">縮放</button>
+        </div>
+
+        <div class="button-grid two-col" style="margin-top: 10px;">
+          <button type="button" id="focusBtn">聚焦選取</button>
+          <button type="button" id="duplicateBtn">複製選取</button>
+          <button type="button" id="deleteBtn" class="danger">刪除選取</button>
+          <button type="button" id="clearBtn" class="danger">清空場景</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>5. 精準座標輸入</h2>
+
+        <div class="field">
+          <label>線起點</label>
+          <div class="triple-grid">
+            <input id="lineStartX" type="number" value="0" step="0.1" placeholder="x1" />
+            <input id="lineStartY" type="number" value="0" step="0.1" placeholder="y1" />
+            <input id="lineStartZ" type="number" value="0" step="0.1" placeholder="z1" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>線終點 / 方向點</label>
+          <div class="triple-grid">
+            <input id="lineEndX" type="number" value="4" step="0.1" placeholder="x2" />
+            <input id="lineEndY" type="number" value="3" step="0.1" placeholder="y2" />
+            <input id="lineEndZ" type="number" value="2" step="0.1" placeholder="z2" />
+          </div>
+        </div>
+
+        <div class="button-grid two-col">
+          <button type="button" id="addPreciseLineBtn" class="ok">用座標新增線</button>
+          <button type="button" id="applyLineInputsToSelectedBtn">套用為選取線端點</button>
+        </div>
+
+        <div class="field" style="margin-top: 12px;">
+          <label>多面體中心</label>
+          <div class="triple-grid">
+            <input id="polyX" type="number" value="0" step="0.1" placeholder="x" />
+            <input id="polyY" type="number" value="0" step="0.1" placeholder="y" />
+            <input id="polyZ" type="number" value="0" step="0.1" placeholder="z" />
+          </div>
+        </div>
+
+        <button type="button" id="addPrecisePolyBtn" class="ok">用座標新增正多面體</button>
+      </section>
+
+      <section class="card">
+        <h2>6. 選取物件資訊</h2>
+        <div id="selectedInfo" class="muted">尚未選取物件。</div>
+
+        <div class="field" style="margin-top: 10px;">
+          <label>位置</label>
+          <div class="triple-grid">
+            <input id="selPosX" type="number" value="0" step="0.1" disabled />
+            <input id="selPosY" type="number" value="0" step="0.1" disabled />
+            <input id="selPosZ" type="number" value="0" step="0.1" disabled />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>旋轉角度，單位：度</label>
+          <div class="triple-grid">
+            <input id="selRotX" type="number" value="0" step="1" disabled />
+            <input id="selRotY" type="number" value="0" step="1" disabled />
+            <input id="selRotZ" type="number" value="0" step="1" disabled />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>縮放</label>
+          <div class="triple-grid">
+            <input id="selScaleX" type="number" value="1" step="0.05" disabled />
+            <input id="selScaleY" type="number" value="1" step="0.05" disabled />
+            <input id="selScaleZ" type="number" value="1" step="0.05" disabled />
+          </div>
+        </div>
+
+        <div class="button-grid two-col">
+          <button type="button" id="applyTransformBtn">套用座標變換</button>
+          <button type="button" id="sendEndpointsBtn">線端點送入輸入框</button>
+        </div>
+
+        <pre id="selectedPointSummary" class="coord-box">端點 / 頂點資訊會顯示在這裡。</pre>
+      </section>
+
+      <section class="card">
+        <h2>7. 視角</h2>
+        <div class="button-grid four-col">
+          <button type="button" data-view="iso">等角</button>
+          <button type="button" data-view="front">前視</button>
+          <button type="button" data-view="top">上視</button>
+          <button type="button" data-view="right">右視</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>8. 場景物件</h2>
+        <select id="objectList" size="6"></select>
+      </section>
+
+      <section class="card">
+        <h2>9. 檔案與歷史</h2>
+        <div class="button-grid two-col">
+          <button type="button" id="undoBtn">Undo</button>
+          <button type="button" id="redoBtn">Redo</button>
+          <button type="button" id="saveBtn">匯出 JSON</button>
+          <button type="button" id="loadBtn">匯入 JSON</button>
+          <button type="button" id="screenshotBtn">匯出 PNG</button>
+          <button type="button" id="restoreAutosaveBtn">還原暫存</button>
+          <button type="button" id="demoBtn" class="ok">建立示範歪斜線</button>
+        </div>
+      </section>
+
+      <details class="manual" open>
+        <summary>繁體中文使用手冊</summary>
+        <div class="manual-content">
+          <h3>基本視角操作</h3>
+          <ul>
+            <li>滑鼠左鍵拖曳：在選取模式下旋轉視角。</li>
+            <li>滑鼠右鍵拖曳：平移視角。</li>
+            <li>滑鼠滾輪：縮放視角。</li>
+            <li>在繪圖模式中，若要旋轉視角，可按住 <kbd>Alt</kbd> 再用左鍵拖曳。</li>
+          </ul>
+
+          <h3>畫普通 3D 線</h3>
+          <ol>
+            <li>選擇 <code>畫線</code>。</li>
+            <li>選擇線類型：線段、射線或直線。</li>
+            <li>選擇繪圖平面，例如 <code>XY</code>。</li>
+            <li>點第一下設定第一點，再點第二下建立線。</li>
+          </ol>
+
+          <h3>畫空間歪斜線</h3>
+          <ol>
+            <li>選擇 <code>畫線</code>。</li>
+            <li>把繪圖平面設為 <code>XY</code>，偏移量設為 <code>0</code>。</li>
+            <li>點第一點。</li>
+            <li>把偏移量改成 <code>4</code>。</li>
+            <li>點第二點。</li>
+            <li>兩點的 <code>z</code> 不同，因此會形成真正的 3D 歪斜線。</li>
+          </ol>
+
+          <h3>用座標畫任意 3D 線</h3>
+          <p>
+            在「精準座標輸入」中輸入起點與終點，例如
+            <code>(0, 0, 0)</code> 到 <code>(4, 3, 2)</code>，
+            再按「用座標新增線」。這是建立歪斜線最精準的方法。
+          </p>
+
+          <h3>畫折線與徒手線</h3>
+          <ul>
+            <li><code>折線</code>：連續點擊多個點，按 <kbd>Enter</kbd> 或雙擊完成。</li>
+            <li><code>徒手線</code>：按住滑鼠左鍵拖曳，放開後建立 3D 線。</li>
+          </ul>
+
+          <h3>新增正多面體</h3>
+          <ol>
+            <li>選擇 <code>正多面體</code>。</li>
+            <li>選擇正四面體、立方體、正八面體、正十二面體或正二十面體。</li>
+            <li>在空間中點擊，即可放置在滑鼠投影位置。</li>
+          </ol>
+
+          <h3>拖曳、旋轉、縮放</h3>
+          <ol>
+            <li>切到 <code>選取 / 拖曳</code>。</li>
+            <li>點選物件。</li>
+            <li>使用彩色控制軸拖曳。</li>
+            <li>可切換「移動」、「旋轉」、「縮放」。</li>
+          </ol>
+
+          <h3>吸附功能</h3>
+          <ul>
+            <li><code>格點吸附</code>：讓滑鼠點落在固定格點上。</li>
+            <li><code>吸附既有頂點</code>：滑鼠靠近線端點或多面體頂點時會自動吸附。</li>
+          </ul>
+
+          <h3>快捷鍵</h3>
+          <ul>
+            <li><kbd>V</kbd>：選取模式</li>
+            <li><kbd>L</kbd>：畫線</li>
+            <li><kbd>P</kbd>：折線</li>
+            <li><kbd>F</kbd>：徒手線</li>
+            <li><kbd>O</kbd>：正多面體</li>
+            <li><kbd>M</kbd>：測量</li>
+            <li><kbd>G</kbd>：移動控制</li>
+            <li><kbd>R</kbd>：旋轉控制</li>
+            <li><kbd>S</kbd>：縮放控制</li>
+            <li><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd>：切換 XY / XZ / YZ / 相機平面</li>
+            <li><kbd>Enter</kbd>：完成折線</li>
+            <li><kbd>Esc</kbd>：取消目前繪圖</li>
+            <li><kbd>Delete</kbd>：刪除選取物件</li>
+            <li><kbd>Ctrl</kbd> + <kbd>Z</kbd>：Undo</li>
+            <li><kbd>Ctrl</kbd> + <kbd>Y</kbd>：Redo</li>
+            <li><kbd>Ctrl</kbd> + <kbd>S</kbd>：匯出 JSON</li>
+          </ul>
+        </div>
+      </details>
+    </aside>
+  </div>
+
+  <input id="loadFile" type="file" accept="application/json" hidden />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { TransformControls } from "three/addons/controls/TransformControls.js";
+
+    const APP_VERSION = "1.0.0";
+    const STORAGE_KEY = "three-d-drawing-studio-state-v1";
+    const EPSILON = 1e-7;
+    const UP = new THREE.Vector3(0, 1, 0);
+
+    const MODE_LABELS = {
+      select: "選取 / 拖曳",
+      segment: "畫線",
+      polyline: "折線",
+      freehand: "徒手線",
+      polyhedron: "正多面體",
+      measure: "測量距離"
+    };
+
+    const PLANE_LABELS = {
+      XY: "XY 平面，固定 z",
+      XZ: "XZ 平面，固定 y",
+      YZ: "YZ 平面，固定 x",
+      CAMERA: "相機平面"
+    };
+
+    const POLY_LABELS = {
+      tetrahedron: "正四面體",
+      cube: "立方體",
+      octahedron: "正八面體",
+      dodecahedron: "正十二面體",
+      icosahedron: "正二十面體"
+    };
+
+    const state = {
+      mode: "select",
+      transformMode: "translate",
+      plane: "XY",
+      planeOffset: 0,
+      snapEnabled: true,
+      snapVertices: true,
+      snapSize: 1,
+      lineType: "segment",
+      lineRadius: 0.04,
+      lineVisualLength: 60,
+      color: "#38bdf8",
+      polyType: "cube",
+      polySize: 2,
+      objectOpacity: 0.92,
+      freehandMinDistance: 0.12,
+      selected: null,
+      selectedHandle: null,
+      drawingPoints: [],
+      freehandPoints: [],
+      isFreehandDrawing: false,
+      pointerDown: null,
+      lastPointerPoint: null,
+      historyLock: false
+    };
+
+    const history = {
+      past: [],
+      future: []
+    };
+
+    const sceneObjects = new Set();
+
+    const viewport = byId("viewport");
+    const startupNotice = byId("startupNotice");
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true
+    });
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.style.touchAction = "none";
+    viewport.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1020);
+    scene.fog = new THREE.Fog(0x0b1020, 120, 260);
+
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 2000);
+    camera.position.set(9, 7, 9);
+
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+    orbit.dampingFactor = 0.08;
+    orbit.target.set(0, 0, 0);
+
+    const transformControls = new TransformControls(camera, renderer.domElement);
+    const transformHelper = typeof transformControls.getHelper === "function"
+      ? transformControls.getHelper()
+      : transformControls;
+
+    transformControls.setSize(0.88);
+    scene.add(transformHelper);
+
+    const raycaster = new THREE.Raycaster();
+    raycaster.params.Line.threshold = 0.2;
+
+    const worldGrid = new THREE.GridHelper(80, 80, 0x64748b, 0x1e293b);
+    worldGrid.name = "世界格線";
+    worldGrid.userData.helper = true;
+    scene.add(worldGrid);
+
+    const axes = new THREE.AxesHelper(6);
+    axes.name = "座標軸";
+    axes.userData.helper = true;
+    scene.add(axes);
+
+    const planeHelperGroup = new THREE.Group();
+    planeHelperGroup.name = "繪圖平面輔助";
+    planeHelperGroup.userData.helper = true;
+
+    const planeGrid = new THREE.GridHelper(24, 24, 0x38bdf8, 0x334155);
+    planeGrid.material.transparent = true;
+    planeGrid.material.opacity = 0.42;
+    planeGrid.userData.helper = true;
+    planeHelperGroup.add(planeGrid);
+
+    const planeFill = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.06,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    planeFill.rotation.x = -Math.PI / 2;
+    planeFill.userData.helper = true;
+    planeHelperGroup.add(planeFill);
+    scene.add(planeHelperGroup);
+
+    const cursorMarker = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 18, 10),
+      new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0x7c2d12,
+        roughness: 0.25
+      })
+    );
+    cursorMarker.name = "游標空間點";
+    cursorMarker.visible = false;
+    cursorMarker.userData.helper = true;
+    scene.add(cursorMarker);
+
+    const drawingMarkerGroup = new THREE.Group();
+    drawingMarkerGroup.name = "繪圖暫存點";
+    drawingMarkerGroup.userData.helper = true;
+    scene.add(drawingMarkerGroup);
+
+    const endpointHandleGroup = new THREE.Group();
+    endpointHandleGroup.name = "線端點控制點";
+    endpointHandleGroup.userData.helper = true;
+    scene.add(endpointHandleGroup);
+
+    let previewRoot = null;
+    let selectionBox = null;
+    let transformDragging = false;
+    let changedByTransform = false;
+    let lastTransformInteractionTime = 0;
+    let toastTimer = null;
+
+    const ambient = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.15);
+    scene.add(ambient);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    keyLight.position.set(8, 14, 10);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+    fillLight.position.set(-10, 6, -8);
+    scene.add(fillLight);
+
+    window.addEventListener("error", (event) => {
+      startupNotice.style.display = "block";
+      startupNotice.textContent = "發生錯誤：" + event.message;
+    });
+
+    init();
+
+    function init() {
+      bindUI();
+      syncStateFromControls();
+      syncControlsFromState();
+      resizeRenderer();
+      setMode("select");
+      setTransformMode("translate");
+      updatePlaneHelper();
+      updateStatus();
+      updateHint();
+      updateObjectList();
+      updateSelectedPanel();
+      updateHistoryButtons();
+
+      const hasAutosave = safeLocalStorageGet(STORAGE_KEY) !== null;
+      byId("restoreAutosaveBtn").disabled = !hasAutosave;
+
+      pushHistory("初始");
+      startupNotice.style.display = "none";
+      animate();
+    }
+
+    function byId(id) {
+      const element = document.getElementById(id);
+      if (!element) {
+        throw new Error("找不到元素：" + id);
+      }
+      return element;
+    }
+
+    function safeNumber(value, fallback = 0) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : fallback;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function toFixed(value, digits = 3) {
+      const number = safeNumber(value, 0);
+      return number.toFixed(digits).replace(/\.?0+$/, "");
+    }
+
+    function formatVector(vector) {
+      return "(" + toFixed(vector.x) + ", " + toFixed(vector.y) + ", " + toFixed(vector.z) + ")";
+    }
+
+    function createId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+
+      return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function vectorFromInputs(prefix) {
+      return new THREE.Vector3(
+        safeNumber(byId(prefix + "X").value, 0),
+        safeNumber(byId(prefix + "Y").value, 0),
+        safeNumber(byId(prefix + "Z").value, 0)
+      );
+    }
+
+    function setVectorInputs(prefix, vector) {
+      byId(prefix + "X").value = toFixed(vector.x);
+      byId(prefix + "Y").value = toFixed(vector.y);
+      byId(prefix + "Z").value = toFixed(vector.z);
+    }
+
+    function isFiniteVector(vector) {
+      return (
+        vector &&
+        Number.isFinite(vector.x) &&
+        Number.isFinite(vector.y) &&
+        Number.isFinite(vector.z)
+      );
+    }
+
+    function sanitizePoints(points, minDistance = 0.0001) {
+      const result = [];
+
+      for (const point of points) {
+        if (!isFiniteVector(point)) {
+          continue;
+        }
+
+        const cloned = point.clone();
+
+        if (result.length === 0 || result[result.length - 1].distanceTo(cloned) >= minDistance) {
+          result.push(cloned);
+        }
+      }
+
+      return result;
+    }
+
+    function disposeMaterial(material) {
+      if (!material) {
+        return;
+      }
+
+      if (Array.isArray(material)) {
+        for (const item of material) {
+          disposeMaterial(item);
+        }
+        return;
+      }
+
+      if (material.map) {
+        material.map.dispose();
+      }
+
+      material.dispose();
+    }
+
+    function disposeObject(object) {
+      object.traverse((child) => {
+        if (child.geometry) {
+          child.geometry.dispose();
+        }
+
+        if (child.material) {
+          disposeMaterial(child.material);
+        }
+      });
+    }
+
+    function clearGroupChildren(group) {
+      const children = [...group.children];
+
+      for (const child of children) {
+        group.remove(child);
+        disposeObject(child);
+      }
+    }
+
+    function bindUI() {
+      document.querySelectorAll("[data-mode]").forEach((button) => {
+        button.addEventListener("click", () => {
+          setMode(button.dataset.mode);
+        });
+      });
+
+      document.querySelectorAll("[data-transform]").forEach((button) => {
+        button.addEventListener("click", () => {
+          setTransformMode(button.dataset.transform);
+        });
+      });
+
+      document.querySelectorAll("[data-view]").forEach((button) => {
+        button.addEventListener("click", () => {
+          setCameraPreset(button.dataset.view);
+        });
+      });
+
+      [
+        "lineType",
+        "polyType",
+        "snapEnabled",
+        "snapVertices",
+        "snapSize",
+        "drawColor",
+        "lineRadius",
+        "lineVisualLength",
+        "polySize",
+        "objectOpacity",
+        "activePlane"
+      ].forEach((id) => {
+        byId(id).addEventListener("input", () => {
+          syncStateFromControls();
+          updatePlaneHelper();
+          updateStatus();
+          updateHint();
+        });
+
+        byId(id).addEventListener("change", () => {
+          syncStateFromControls();
+          updatePlaneHelper();
+          updateStatus();
+          updateHint();
+        });
+      });
+
+      byId("planeOffset").addEventListener("input", () => {
+        setPlaneOffset(safeNumber(byId("planeOffset").value, 0));
+      });
+
+      byId("planeOffsetRange").addEventListener("input", () => {
+        setPlaneOffset(safeNumber(byId("planeOffsetRange").value, 0));
+      });
+
+      byId("applySelectedStyleBtn").addEventListener("click", applySelectedStyle);
+      byId("focusBtn").addEventListener("click", () => focusObject(state.selected));
+      byId("duplicateBtn").addEventListener("click", duplicateSelected);
+      byId("deleteBtn").addEventListener("click", deleteSelected);
+      byId("clearBtn").addEventListener("click", clearAllObjects);
+
+      byId("addPreciseLineBtn").addEventListener("click", addPreciseLine);
+      byId("addPrecisePolyBtn").addEventListener("click", addPrecisePolyhedron);
+      byId("applyLineInputsToSelectedBtn").addEventListener("click", applyLineInputsToSelected);
+      byId("applyTransformBtn").addEventListener("click", applySelectedTransform);
+      byId("sendEndpointsBtn").addEventListener("click", sendSelectedLineEndpointsToInputs);
+
+      byId("undoBtn").addEventListener("click", undo);
+      byId("redoBtn").addEventListener("click", redo);
+      byId("saveBtn").addEventListener("click", exportJSON);
+      byId("loadBtn").addEventListener("click", () => byId("loadFile").click());
+      byId("screenshotBtn").addEventListener("click", exportPNG);
+      byId("restoreAutosaveBtn").addEventListener("click", restoreAutosave);
+      byId("demoBtn").addEventListener("click", createDemoObjects);
+
+      byId("loadFile").addEventListener("change", handleLoadFile);
+
+      byId("objectList").addEventListener("change", () => {
+        const id = byId("objectList").value;
+        const object = findObjectById(id);
+        selectRoot(object || null);
+      });
+
+      renderer.domElement.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+      });
+
+      renderer.domElement.addEventListener("pointerdown", handlePointerDown);
+      renderer.domElement.addEventListener("pointermove", handlePointerMove);
+      renderer.domElement.addEventListener("pointerup", handlePointerUp);
+      renderer.domElement.addEventListener("pointerleave", handlePointerLeave);
+      renderer.domElement.addEventListener("dblclick", handleDoubleClick);
+
+      window.addEventListener("resize", resizeRenderer);
+      window.addEventListener("keydown", handleKeyDown);
+
+      transformControls.addEventListener("dragging-changed", (event) => {
+        transformDragging = event.value;
+        orbit.enabled = !event.value;
+
+        if (!event.value) {
+          lastTransformInteractionTime = performance.now();
+
+          if (changedByTransform) {
+            changedByTransform = false;
+            updateEndpointHandles();
+            updateSelectedPanel();
+            updateObjectList();
+            pushHistory("變換");
+          }
+        }
+      });
+
+      transformControls.addEventListener("objectChange", () => {
+        changedByTransform = true;
+        const object = transformControls.object;
+
+        if (object && object.userData && object.userData.endpointHandle) {
+          updateLineFromEndpointHandle(object);
+          return;
+        }
+
+        updateEndpointHandles();
+        updateSelectedPanel();
+
+        if (selectionBox) {
+          selectionBox.update();
+        }
+      });
+    }
+
+    function syncStateFromControls() {
+      state.lineType = byId("lineType").value;
+      state.polyType = byId("polyType").value;
+      state.plane = byId("activePlane").value;
+      state.snapEnabled = byId("snapEnabled").checked;
+      state.snapVertices = byId("snapVertices").checked;
+      state.snapSize = Math.max(0.01, safeNumber(byId("snapSize").value, 1));
+      state.color = byId("drawColor").value || "#38bdf8";
+      state.lineRadius = Math.max(0.005, safeNumber(byId("lineRadius").value, 0.04));
+      state.lineVisualLength = Math.max(1, safeNumber(byId("lineVisualLength").value, 60));
+      state.polySize = Math.max(0.05, safeNumber(byId("polySize").value, 2));
+      state.objectOpacity = clamp(safeNumber(byId("objectOpacity").value, 0.92), 0.05, 1);
+    }
+
+    function syncControlsFromState() {
+      byId("lineType").value = state.lineType;
+      byId("polyType").value = state.polyType;
+      byId("activePlane").value = state.plane;
+      byId("planeOffset").value = toFixed(state.planeOffset);
+      byId("planeOffsetRange").value = clamp(state.planeOffset, -20, 20);
+      byId("snapEnabled").checked = state.snapEnabled;
+      byId("snapVertices").checked = state.snapVertices;
+      byId("snapSize").value = toFixed(state.snapSize);
+      byId("drawColor").value = state.color;
+      byId("lineRadius").value = toFixed(state.lineRadius);
+      byId("lineVisualLength").value = toFixed(state.lineVisualLength);
+      byId("polySize").value = toFixed(state.polySize);
+      byId("objectOpacity").value = toFixed(state.objectOpacity);
+    }
+
+    function setPlaneOffset(value) {
+      state.planeOffset = safeNumber(value, 0);
+      byId("planeOffset").value = toFixed(state.planeOffset);
+      byId("planeOffsetRange").value = clamp(state.planeOffset, -20, 20);
+      updatePlaneHelper();
+      updateStatus();
+    }
+
+    function setMode(mode) {
+      if (!MODE_LABELS[mode]) {
+        mode = "select";
+      }
+
+      if (state.mode !== mode) {
+        cancelDrawing(false);
+      }
+
+      state.mode = mode;
+
+      document.querySelectorAll("[data-mode]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.mode === mode);
+      });
+
+      updateStatus();
+      updateHint();
+    }
+
+    function setTransformMode(mode) {
+      if (!["translate", "rotate", "scale"].includes(mode)) {
+        mode = "translate";
+      }
+
+      state.transformMode = mode;
+      transformControls.setMode(mode);
+
+      document.querySelectorAll("[data-transform]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.transform === mode);
+      });
+    }
+
+    function updateStatus() {
+      byId("statusMode").textContent = MODE_LABELS[state.mode] || state.mode;
+      byId("statusPlane").textContent =
+        (PLANE_LABELS[state.plane] || state.plane) + "，偏移 " + toFixed(state.planeOffset);
+    }
+
+    function updateHint() {
+      const hints = {
+        select: "左鍵選取物件；拖曳彩色控制軸可移動、旋轉或縮放。右鍵平移，滾輪縮放。",
+        segment: "點第一下設定起點，點第二下建立線。可在兩次點擊之間改變平面偏移來畫歪斜線。",
+        polyline: "連續點擊建立折線節點；按 Enter 或雙擊完成；Esc 取消。",
+        freehand: "按住左鍵拖曳會在目前 3D 平面上取樣成徒手線；放開左鍵完成。",
+        polyhedron: "選擇正多面體類型後，在 3D 空間點擊即可放置。",
+        measure: "點兩個空間點後建立測量線，距離會顯示在線段旁。"
+      };
+
+      byId("drawHint").textContent = hints[state.mode] || "";
+    }
+
+    function resizeRenderer() {
+      const width = Math.max(1, viewport.clientWidth);
+      const height = Math.max(1, viewport.clientHeight);
+
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+    }
+
+    function getPlaneDefinition() {
+      const offset = state.planeOffset;
+      const normal = new THREE.Vector3();
+      const point = new THREE.Vector3();
+
+      if (state.plane === "XY") {
+        normal.set(0, 0, 1);
+        point.set(0, 0, offset);
+      } else if (state.plane === "XZ") {
+        normal.set(0, 1, 0);
+        point.set(0, offset, 0);
+      } else if (state.plane === "YZ") {
+        normal.set(1, 0, 0);
+        point.set(offset, 0, 0);
+      } else {
+        camera.getWorldDirection(normal);
+        normal.normalize();
+        point.copy(orbit.target).addScaledVector(normal, offset);
+      }
+
+      const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, point);
+      return { plane, normal, point };
+    }
+
+    function updatePlaneHelper() {
+      const definition = getPlaneDefinition();
+      planeHelperGroup.position.copy(definition.point);
+      planeHelperGroup.quaternion.setFromUnitVectors(UP, definition.normal.clone().normalize());
+
+      const scale = Math.max(1, state.snapSize);
+      planeHelperGroup.scale.setScalar(scale);
+    }
+
+    function eventToNDC(event) {
+      const rect = renderer.domElement.getBoundingClientRect();
+
+      return new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+      );
+    }
+
+    function getWorldPointFromEvent(event) {
+      if (state.snapVertices) {
+        const vertexSnap = findNearestSnapVertex(event);
+
+        if (vertexSnap) {
+          return {
+            point: vertexSnap,
+            snappedToVertex: true
+          };
+        }
+      }
+
+      const ndc = eventToNDC(event);
+      const definition = getPlaneDefinition();
+      const point = new THREE.Vector3();
+
+      raycaster.setFromCamera(ndc, camera);
+      const hit = raycaster.ray.intersectPlane(definition.plane, point);
+
+      if (!hit) {
+        return null;
+      }
+
+      let result = point.clone();
+
+      if (state.snapEnabled) {
+        result = snapPointToGrid(result);
+
+        if (state.plane === "CAMERA") {
+          const distance = definition.plane.distanceToPoint(result);
+          result.addScaledVector(definition.normal, -distance);
+        }
+      }
+
+      return {
+        point: result,
+        snappedToVertex: false
+      };
+    }
+
+    function snapPointToGrid(point) {
+      const size = Math.max(0.01, state.snapSize);
+      const result = point.clone();
+
+      if (state.plane === "XY") {
+        result.x = Math.round(result.x / size) * size;
+        result.y = Math.round(result.y / size) * size;
+        result.z = state.planeOffset;
+      } else if (state.plane === "XZ") {
+        result.x = Math.round(result.x / size) * size;
+        result.y = state.planeOffset;
+        result.z = Math.round(result.z / size) * size;
+      } else if (state.plane === "YZ") {
+        result.x = state.planeOffset;
+        result.y = Math.round(result.y / size) * size;
+        result.z = Math.round(result.z / size) * size;
+      } else {
+        result.x = Math.round(result.x / size) * size;
+        result.y = Math.round(result.y / size) * size;
+        result.z = Math.round(result.z / size) * size;
+      }
+
+      return result;
+    }
+
+    function findNearestSnapVertex(event) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const mouseX = event.clientX - rect.left;
+      const mouseY = event.clientY - rect.top;
+      const points = collectSnapPoints();
+
+      let bestPoint = null;
+      let bestDistance = Infinity;
+      const threshold = 14;
+
+      for (const point of points) {
+        const projected = point.clone().project(camera);
+
+        if (projected.z < -1 || projected.z > 1) {
+          continue;
+        }
+
+        const screenX = (projected.x * 0.5 + 0.5) * rect.width;
+        const screenY = (-projected.y * 0.5 + 0.5) * rect.height;
+        const distance = Math.hypot(screenX - mouseX, screenY - mouseY);
+
+        if (distance < threshold && distance < bestDistance) {
+          bestDistance = distance;
+          bestPoint = point.clone();
+        }
+      }
+
+      return bestPoint;
+    }
+
+    function collectSnapPoints() {
+      const points = [];
+      const seen = new Set();
+
+      scene.updateMatrixWorld(true);
+
+      for (const root of sceneObjects) {
+        if (!root.visible) {
+          continue;
+        }
+
+        if (root.userData.kind === "line") {
+          for (const point of root.userData.points || []) {
+            const world = root.localToWorld(point.clone());
+            addUniquePoint(points, seen, world);
+          }
+        }
+
+        if (root.userData.kind === "polyhedron") {
+          const center = root.getWorldPosition(new THREE.Vector3());
+          addUniquePoint(points, seen, center);
+
+          root.traverse((child) => {
+            if (!child.isMesh || !child.geometry || !child.geometry.attributes.position) {
+              return;
+            }
+
+            const position = child.geometry.attributes.position;
+            const vertex = new THREE.Vector3();
+
+            for (let i = 0; i < position.count; i += 1) {
+              vertex.fromBufferAttribute(position, i);
+              const world = child.localToWorld(vertex.clone());
+              addUniquePoint(points, seen, world);
+            }
+          });
+        }
+      }
+
+      return points;
+    }
+
+    function addUniquePoint(points, seen, point) {
+      const key =
+        point.x.toFixed(4) + "|" +
+        point.y.toFixed(4) + "|" +
+        point.z.toFixed(4);
+
+      if (!seen.has(key)) {
+        seen.add(key);
+        points.push(point.clone());
+      }
+    }
+
+    function createLineRoot(points, options = {}) {
+      const lineType = options.lineType || state.lineType || "segment";
+      let sanitized = sanitizePoints(points, 0.0001);
+
+      if (lineType === "ray" || lineType === "infinite") {
+        sanitized = sanitized.slice(0, 2);
+      }
+
+      if (sanitized.length < 2) {
+        toast("線至少需要兩個不同的點。");
+        return null;
+      }
+
+      if (sanitized[0].distanceTo(sanitized[1]) < EPSILON) {
+        toast("起點與終點太接近，未建立零長度線。");
+        return null;
+      }
+
+      const root = new THREE.Group();
+      root.name = options.name || getNextObjectName("線");
+      root.userData = {
+        id: options.id || createId(),
+        selectable: true,
+        kind: "line",
+        name: root.name,
+        points: sanitized,
+        lineType,
+        color: options.color || state.color,
+        radius: Math.max(0.005, options.radius ?? state.lineRadius),
+        visualLength: Math.max(1, options.visualLength ?? state.lineVisualLength),
+        opacity: options.opacity ?? 1,
+        measurement: Boolean(options.measurement)
+      };
+
+      renderLineRoot(root);
+      scene.add(root);
+      sceneObjects.add(root);
+      updateObjectList();
+
+      return root;
+    }
+
+    function renderLineRoot(root) {
+      clearGroupChildren(root);
+
+      const points = root.userData.points || [];
+      const color = new THREE.Color(root.userData.color || "#38bdf8");
+      const radius = Math.max(0.005, root.userData.radius || 0.04);
+      const opacity = root.userData.opacity ?? 1;
+      const segments = getLineDisplaySegments(root);
+
+      for (const segment of segments) {
+        const mesh = createSegmentMesh(segment.a, segment.b, radius, color, opacity);
+
+        if (mesh) {
+          root.add(mesh);
+        }
+
+        if (segment.arrowEnd) {
+          const direction = segment.b.clone().sub(segment.a).normalize();
+          const cone = createArrowCone(segment.b, direction, radius, color, opacity);
+          root.add(cone);
+        }
+
+        if (segment.arrowStart) {
+          const direction = segment.a.clone().sub(segment.b).normalize();
+          const cone = createArrowCone(segment.a, direction, radius, color, opacity);
+          root.add(cone);
+        }
+      }
+
+      if (root.userData.measurement && points.length >= 2) {
+        const worldA = root.localToWorld(points[0].clone());
+        const worldB = root.localToWorld(points[1].clone());
+        const distance = worldA.distanceTo(worldB);
+        const midpoint = points[0].clone().add(points[1]).multiplyScalar(0.5);
+        const label = createTextSprite("距離 " + toFixed(distance) + " 單位", "#facc15");
+        label.position.copy(midpoint);
+        label.userData.pickable = false;
+        root.add(label);
+      }
+    }
+
+    function getLineDisplaySegments(root) {
+      const points = root.userData.points || [];
+      const lineType = root.userData.lineType || "segment";
+      const visualLength = Math.max(1, root.userData.visualLength || state.lineVisualLength);
+
+      if (points.length < 2) {
+        return [];
+      }
+
+      const a = points[0].clone();
+      const b = points[1].clone();
+      const direction = b.clone().sub(a);
+
+      if ((lineType === "ray" || lineType === "infinite") && direction.length() < EPSILON) {
+        return [];
+      }
+
+      if (lineType === "ray") {
+        direction.normalize();
+        return [
+          {
+            a,
+            b: a.clone().addScaledVector(direction, visualLength),
+            arrowEnd: true
+          }
+        ];
+      }
+
+      if (lineType === "infinite") {
+        direction.normalize();
+        return [
+          {
+            a: a.clone().addScaledVector(direction, -visualLength),
+            b: a.clone().addScaledVector(direction, visualLength),
+            arrowStart: true,
+            arrowEnd: true
+          }
+        ];
+      }
+
+      const segments = [];
+
+      for (let i = 0; i < points.length - 1; i += 1) {
+        segments.push({
+          a: points[i].clone(),
+          b: points[i + 1].clone()
+        });
+      }
+
+      return segments;
+    }
+
+    function createSegmentMesh(a, b, radius, color, opacity = 1) {
+      const length = a.distanceTo(b);
+
+      if (length < EPSILON) {
+        return null;
+      }
+
+      const geometry = new THREE.CylinderGeometry(radius, radius, length, 18, 1, false);
+      const material = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.42,
+        metalness: 0.05,
+        transparent: opacity < 1,
+        opacity
+      });
+
+      const mesh = new THREE.Mesh(geometry, material);
+      const midpoint = a.clone().add(b).multiplyScalar(0.5);
+      const direction = b.clone().sub(a).normalize();
+
+      mesh.position.copy(midpoint);
+      mesh.quaternion.setFromUnitVectors(UP, direction);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.pickable = true;
+
+      return mesh;
+    }
+
+    function createArrowCone(tip, direction, radius, color, opacity = 1) {
+      const height = Math.max(radius * 8, 0.16);
+      const geometry = new THREE.ConeGeometry(radius * 3.2, height, 20);
+      const material = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.36,
+        metalness: 0.08,
+        transparent: opacity < 1,
+        opacity
+      });
+
+      const cone = new THREE.Mesh(geometry, material);
+      cone.position.copy(tip.clone().addScaledVector(direction, -height / 2));
+      cone.quaternion.setFromUnitVectors(UP, direction.clone().normalize());
+      cone.castShadow = true;
+      cone.receiveShadow = true;
+      cone.userData.pickable = true;
+
+      return cone;
+    }
+
+    function createTextSprite(text, color) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 128;
+
+      const context = canvas.getContext("2d");
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      drawRoundRect(context, 16, 20, 480, 88, 22, "rgba(2, 6, 23, 0.86)", "rgba(250, 204, 21, 0.7)");
+      context.font = "bold 38px system-ui, -apple-system, Segoe UI, sans-serif";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillStyle = color || "#facc15";
+      context.fillText(text, 256, 64);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.needsUpdate = true;
+
+      const material = new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        depthTest: false
+      });
+
+      const sprite = new THREE.Sprite(material);
+      sprite.scale.set(3.8, 0.95, 1);
+
+      return sprite;
+    }
+
+    function drawRoundRect(context, x, y, width, height, radius, fill, stroke) {
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.lineTo(x + width - radius, y);
+      context.quadraticCurveTo(x + width, y, x + width, y + radius);
+      context.lineTo(x + width, y + height - radius);
+      context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      context.lineTo(x + radius, y + height);
+      context.quadraticCurveTo(x, y + height, x, y + height - radius);
+      context.lineTo(x, y + radius);
+      context.quadraticCurveTo(x, y, x + radius, y);
+      context.closePath();
+
+      if (fill) {
+        context.fillStyle = fill;
+        context.fill();
+      }
+
+      if (stroke) {
+        context.strokeStyle = stroke;
+        context.lineWidth = 3;
+        context.stroke();
+      }
+    }
+
+    function createPolyhedronRoot(type, position, options = {}) {
+      const root = new THREE.Group();
+      root.name = options.name || getNextObjectName(POLY_LABELS[type] || "正多面體");
+      root.position.copy(position || new THREE.Vector3());
+      root.userData = {
+        id: options.id || createId(),
+        selectable: true,
+        kind: "polyhedron",
+        name: root.name,
+        polyType: type || state.polyType,
+        color: options.color || state.color,
+        size: Math.max(0.05, options.size ?? state.polySize),
+        opacity: clamp(options.opacity ?? state.objectOpacity, 0.05, 1)
+      };
+
+      renderPolyhedronRoot(root);
+      scene.add(root);
+      sceneObjects.add(root);
+      updateObjectList();
+
+      return root;
+    }
+
+    function renderPolyhedronRoot(root) {
+      clearGroupChildren(root);
+
+      const type = root.userData.polyType || "cube";
+      const size = Math.max(0.05, root.userData.size || 2);
+      const opacity = clamp(root.userData.opacity ?? 0.92, 0.05, 1);
+      const geometry = createPlatonicGeometry(type, size);
+      geometry.computeVertexNormals();
+
+      const material = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(root.userData.color || "#38bdf8"),
+        roughness: 0.52,
+        metalness: 0.08,
+        transparent: opacity < 1,
+        opacity
+      });
+
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.pickable = true;
+      root.add(mesh);
+
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geometry),
+        new THREE.LineBasicMaterial({
+          color: 0xf8fafc,
+          transparent: true,
+          opacity: 0.72
+        })
+      );
+
+      edges.userData.pickable = false;
+      root.add(edges);
+    }
+
+    function createPlatonicGeometry(type, size) {
+      if (type === "tetrahedron") {
+        return new THREE.TetrahedronGeometry(size, 0);
+      }
+
+      if (type === "cube") {
+        return new THREE.BoxGeometry(size, size, size);
+      }
+
+      if (type === "octahedron") {
+        return new THREE.OctahedronGeometry(size, 0);
+      }
+
+      if (type === "dodecahedron") {
+        return new THREE.DodecahedronGeometry(size, 0);
+      }
+
+      if (type === "icosahedron") {
+        return new THREE.IcosahedronGeometry(size, 0);
+      }
+
+      return new THREE.BoxGeometry(size, size, size);
+    }
+
+    function getNextObjectName(prefix) {
+      return prefix + " " + String(sceneObjects.size + 1);
+    }
+
+    function handlePointerDown(event) {
+      state.pointerDown = {
+        x: event.clientX,
+        y: event.clientY,
+        button: event.button,
+        time: performance.now(),
+        drawing:
+          state.mode !== "select" &&
+          event.button === 0 &&
+          !event.altKey &&
+          !event.ctrlKey &&
+          !event.metaKey
+      };
+
+      if (!state.pointerDown.drawing) {
+        return;
+      }
+
+      event.preventDefault();
+      orbit.enabled = false;
+
+      if (state.mode === "freehand") {
+        const result = getWorldPointFromEvent(event);
+
+        if (result && result.point) {
+          state.isFreehandDrawing = true;
+          state.freehandPoints = [result.point.clone()];
+          refreshDrawingMarkers(state.freehandPoints);
+          updatePreview(result.point);
+        }
+      }
+    }
+
+    function handlePointerMove(event) {
+      const result = getWorldPointFromEvent(event);
+
+      if (result && result.point) {
+        state.lastPointerPoint = result.point.clone();
+        cursorMarker.position.copy(result.point);
+        cursorMarker.visible = true;
+        cursorMarker.material.color.set(result.snappedToVertex ? 0x22c55e : 0xfacc15);
+        byId("cursorReadout").textContent =
+          formatVector(result.point) +
+          (result.snappedToVertex ? "，已吸附既有頂點" : "");
+      } else {
+        state.lastPointerPoint = null;
+        cursorMarker.visible = false;
+        byId("cursorReadout").textContent = "目前視線與繪圖平面沒有交點";
+      }
+
+      if (state.mode === "freehand" && state.isFreehandDrawing && result && result.point) {
+        const points = state.freehandPoints;
+        const last = points[points.length - 1];
+
+        if (!last || last.distanceTo(result.point) >= state.freehandMinDistance) {
+          points.push(result.point.clone());
+          refreshDrawingMarkers(points);
+          updatePreview(result.point);
+        }
+
+        return;
+      }
+
+      if (state.mode !== "select" && result && result.point) {
+        updatePreview(result.point);
+      }
+    }
+
+    function handlePointerUp(event) {
+      const pointerDown = state.pointerDown;
+      state.pointerDown = null;
+
+      if (!pointerDown) {
+        return;
+      }
+
+      const distance = Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y);
+      const isClick = distance < 6;
+
+      if (pointerDown.drawing) {
+        orbit.enabled = !transformDragging;
+
+        if (state.mode === "freehand") {
+          finishFreehand();
+          return;
+        }
+
+        if (isClick && event.button === 0) {
+          const result = getWorldPointFromEvent(event);
+
+          if (result && result.point) {
+            handleDrawClick(result.point);
+          }
+        }
+
+        return;
+      }
+
+      if (state.mode === "select" && event.button === 0 && isClick) {
+        if (performance.now() - lastTransformInteractionTime < 120) {
+          return;
+        }
+
+        const picked = pickFromEvent(event);
+
+        if (picked && picked.type === "handle") {
+          selectEndpointHandle(picked.object);
+          return;
+        }
+
+        if (picked && picked.type === "root") {
+          selectRoot(picked.object);
+          return;
+        }
+
+        selectRoot(null);
+      }
+    }
+
+    function handlePointerLeave() {
+      if (!state.isFreehandDrawing) {
+        cursorMarker.visible = false;
+      }
+    }
+
+    function handleDoubleClick() {
+      if (state.mode === "polyline") {
+        finishPolyline();
+      }
+    }
+
+    function handleDrawClick(point) {
+      if (state.mode === "segment") {
+        if (state.drawingPoints.length === 0) {
+          state.drawingPoints = [point.clone()];
+          refreshDrawingMarkers(state.drawingPoints);
+          toast("已設定第一點。可改變繪圖平面偏移後再點第二點，建立歪斜線。");
+          return;
+        }
+
+        const root = createLineRoot(
+          [state.drawingPoints[0], point.clone()],
+          {
+            lineType: state.lineType,
+            color: state.color,
+            radius: state.lineRadius,
+            visualLength: state.lineVisualLength
+          }
+        );
+
+        if (root) {
+          selectRoot(root);
+          pushHistory("新增線");
+        }
+
+        cancelDrawing(false);
+        return;
+      }
+
+      if (state.mode === "polyline") {
+        const points = state.drawingPoints;
+        const last = points[points.length - 1];
+
+        if (!last || last.distanceTo(point) >= 0.0001) {
+          points.push(point.clone());
+          refreshDrawingMarkers(points);
+          updatePreview(point);
+          toast("已加入折線點。按 Enter 或雙擊完成。");
+        }
+
+        return;
+      }
+
+      if (state.mode === "polyhedron") {
+        const root = createPolyhedronRoot(state.polyType, point.clone(), {
+          color: state.color,
+          size: state.polySize,
+          opacity: state.objectOpacity
+        });
+
+        selectRoot(root);
+        pushHistory("新增正多面體");
+        return;
+      }
+
+      if (state.mode === "measure") {
+        if (state.drawingPoints.length === 0) {
+          state.drawingPoints = [point.clone()];
+          refreshDrawingMarkers(state.drawingPoints);
+          toast("已設定測量起點。");
+          return;
+        }
+
+        const start = state.drawingPoints[0];
+        const distance = start.distanceTo(point);
+
+        const root = createLineRoot(
+          [start, point.clone()],
+          {
+            lineType: "segment",
+            color: "#facc15",
+            radius: Math.max(0.02, state.lineRadius * 0.75),
+            measurement: true,
+            name: "測量線 " + String(sceneObjects.size + 1)
+          }
+        );
+
+        if (root) {
+          selectRoot(root);
+          pushHistory("新增測量線");
+          toast("距離：" + toFixed(distance) + " 單位");
+        }
+
+        cancelDrawing(false);
+      }
+    }
+
+    function updatePreview(point) {
+      clearPreview();
+
+      if (!point) {
+        return;
+      }
+
+      let points = [];
+
+      if (state.mode === "segment" && state.drawingPoints.length === 1) {
+        points = [state.drawingPoints[0].clone(), point.clone()];
+      } else if (state.mode === "polyline" && state.drawingPoints.length > 0) {
+        points = [...state.drawingPoints.map((item) => item.clone()), point.clone()];
+      } else if (state.mode === "measure" && state.drawingPoints.length === 1) {
+        points = [state.drawingPoints[0].clone(), point.clone()];
+      } else if (state.mode === "freehand" && state.freehandPoints.length > 1) {
+        points = state.freehandPoints.map((item) => item.clone());
+      }
+
+      if (points.length < 2) {
+        return;
+      }
+
+      previewRoot = new THREE.Group();
+      previewRoot.userData = {
+        kind: "line",
+        points,
+        lineType:
+          state.mode === "segment"
+            ? state.lineType
+            : "polyline",
+        color: "#facc15",
+        radius: Math.max(0.012, state.lineRadius * 0.7),
+        visualLength: state.lineVisualLength,
+        opacity: 0.52,
+        selectable: false
+      };
+
+      renderLineRoot(previewRoot);
+      previewRoot.traverse((child) => {
+        child.userData.preview = true;
+      });
+
+      scene.add(previewRoot);
+    }
+
+    function clearPreview() {
+      if (!previewRoot) {
+        return;
+      }
+
+      scene.remove(previewRoot);
+      disposeObject(previewRoot);
+      previewRoot = null;
+    }
+
+    function refreshDrawingMarkers(points) {
+      clearGroupChildren(drawingMarkerGroup);
+
+      for (const point of points) {
+        const marker = new THREE.Mesh(
+          new THREE.SphereGeometry(0.11, 16, 10),
+          new THREE.MeshStandardMaterial({
+            color: 0xfacc15,
+            emissive: 0x713f12
+          })
+        );
+
+        marker.position.copy(point);
+        marker.userData.helper = true;
+        drawingMarkerGroup.add(marker);
+      }
+    }
+
+    function finishPolyline() {
+      if (state.mode !== "polyline") {
+        return;
+      }
+
+      const points = sanitizePoints(state.drawingPoints, 0.0001);
+
+      if (points.length < 2) {
+        toast("折線至少需要兩個點。");
+        return;
+      }
+
+      const root = createLineRoot(points, {
+        lineType: "polyline",
+        color: state.color,
+        radius: state.lineRadius,
+        visualLength: state.lineVisualLength,
+        name: "折線 " + String(sceneObjects.size + 1)
+      });
+
+      if (root) {
+        selectRoot(root);
+        pushHistory("新增折線");
+      }
+
+      cancelDrawing(false);
+    }
+
+    function finishFreehand() {
+      if (!state.isFreehandDrawing) {
+        return;
+      }
+
+      const points = sanitizePoints(state.freehandPoints, state.freehandMinDistance * 0.5);
+
+      if (points.length >= 2) {
+        const root = createLineRoot(points, {
+          lineType: "polyline",
+          color: state.color,
+          radius: state.lineRadius,
+          visualLength: state.lineVisualLength,
+          name: "徒手線 " + String(sceneObjects.size + 1)
+        });
+
+        if (root) {
+          selectRoot(root);
+          pushHistory("新增徒手線");
+        }
+      } else {
+        toast("徒手線太短，未建立。");
+      }
+
+      cancelDrawing(false);
+    }
+
+    function cancelDrawing(showMessage = true) {
+      state.drawingPoints = [];
+      state.freehandPoints = [];
+      state.isFreehandDrawing = false;
+      clearPreview();
+      clearGroupChildren(drawingMarkerGroup);
+      orbit.enabled = !transformDragging;
+
+      if (showMessage) {
+        toast("已取消目前繪圖。");
+      }
+    }
+
+    function pickFromEvent(event) {
+      const ndc = eventToNDC(event);
+      raycaster.setFromCamera(ndc, camera);
+
+      const intersects = raycaster.intersectObjects(scene.children, true);
+
+      for (const hit of intersects) {
+        const object = hit.object;
+
+        if (object === cursorMarker) {
+          continue;
+        }
+
+        if (isDescendantOf(object, planeHelperGroup)) {
+          continue;
+        }
+
+        if (isDescendantOf(object, transformHelper)) {
+          continue;
+        }
+
+        if (object.userData && object.userData.endpointHandle) {
+          return {
+            type: "handle",
+            object
+          };
+        }
+
+        let current = object;
+
+        while (current && current !== scene) {
+          if (current.userData && current.userData.selectable) {
+            return {
+              type: "root",
+              object: current
+            };
+          }
+
+          current = current.parent;
+        }
+      }
+
+      return null;
+    }
+
+    function isDescendantOf(object, parent) {
+      let current = object;
+
+      while (current) {
+        if (current === parent) {
+          return true;
+        }
+
+        current = current.parent;
+      }
+
+      return false;
+    }
+
+    function selectRoot(root) {
+      transformControls.detach();
+      state.selected = root || null;
+      state.selectedHandle = null;
+
+      removeSelectionBox();
+      clearEndpointHandles();
+
+      if (root) {
+        transformControls.attach(root);
+        selectionBox = new THREE.BoxHelper(root, 0xfacc15);
+        selectionBox.userData.helper = true;
+        scene.add(selectionBox);
+
+        if (root.userData.kind === "line") {
+          showEndpointHandles(root);
+        }
+      }
+
+      updateObjectList();
+      updateSelectedPanel();
+    }
+
+    function selectEndpointHandle(handle) {
+      const root = handle.userData.root;
+
+      if (!root) {
+        return;
+      }
+
+      transformControls.detach();
+      state.selected = root;
+      state.selectedHandle = handle;
+      transformControls.attach(handle);
+
+      removeSelectionBox();
+      selectionBox = new THREE.BoxHelper(root, 0xfacc15);
+      selectionBox.userData.helper = true;
+      scene.add(selectionBox);
+
+      updateObjectList();
+      updateSelectedPanel();
+    }
+
+    function removeSelectionBox() {
+      if (!selectionBox) {
+        return;
+      }
+
+      scene.remove(selectionBox);
+      disposeObject(selectionBox);
+      selectionBox = null;
+    }
+
+    function showEndpointHandles(root) {
+      clearEndpointHandles();
+
+      if (!root || root.userData.kind !== "line") {
+        return;
+      }
+
+      root.updateWorldMatrix(true, true);
+
+      const points = root.userData.points || [];
+
+      points.forEach((point, index) => {
+        const handle = new THREE.Mesh(
+          new THREE.SphereGeometry(Math.max(0.12, root.userData.radius * 3.2), 20, 12),
+          new THREE.MeshStandardMaterial({
+            color: index === 0 ? 0x22c55e : 0xf97316,
+            emissive: index === 0 ? 0x064e3b : 0x7c2d12,
+            roughness: 0.25
+          })
+        );
+
+        handle.position.copy(root.localToWorld(point.clone()));
+        handle.name = "線端點 " + String(index + 1);
+        handle.userData.endpointHandle = true;
+        handle.userData.root = root;
+        handle.userData.index = index;
+        endpointHandleGroup.add(handle);
+      });
+    }
+
+    function clearEndpointHandles() {
+      if (state.selectedHandle && endpointHandleGroup.children.includes(state.selectedHandle)) {
+        transformControls.detach();
+        state.selectedHandle = null;
+      }
+
+      clearGroupChildren(endpointHandleGroup);
+    }
+
+    function updateEndpointHandles(root = state.selected) {
+      if (!root || root.userData.kind !== "line") {
+        return;
+      }
+
+      root.updateWorldMatrix(true, true);
+
+      for (const handle of endpointHandleGroup.children) {
+        if (transformDragging && transformControls.object === handle) {
+          continue;
+        }
+
+        if (handle.userData.root !== root) {
+          continue;
+        }
+
+        const point = root.userData.points[handle.userData.index];
+
+        if (point) {
+          handle.position.copy(root.localToWorld(point.clone()));
+        }
+      }
+    }
+
+    function updateLineFromEndpointHandle(handle) {
+      const root = handle.userData.root;
+      const index = handle.userData.index;
+
+      if (!root || root.userData.kind !== "line") {
+        return;
+      }
+
+      const worldPoint = handle.getWorldPosition(new THREE.Vector3());
+      root.updateWorldMatrix(true, true);
+      root.userData.points[index] = root.worldToLocal(worldPoint.clone());
+
+      renderLineRoot(root);
+      updateSelectedPanel();
+
+      if (selectionBox) {
+        selectionBox.update();
+      }
+    }
+
+    function updateSelectedPanel() {
+      const root = state.selected;
+      const info = byId("selectedInfo");
+      const summary = byId("selectedPointSummary");
+
+      setSelectedInputsEnabled(Boolean(root));
+
+      if (!root) {
+        info.textContent = "尚未選取物件。";
+        summary.textContent = "端點 / 頂點資訊會顯示在這裡。";
+        setVectorInputs("selPos", new THREE.Vector3());
+        byId("selRotX").value = "0";
+        byId("selRotY").value = "0";
+        byId("selRotZ").value = "0";
+        byId("selScaleX").value = "1";
+        byId("selScaleY").value = "1";
+        byId("selScaleZ").value = "1";
+        return;
+      }
+
+      info.innerHTML =
+        "<div>名稱：<strong>" + escapeHtml(root.userData.name || root.name) + "</strong></div>" +
+        "<div>類型：" + escapeHtml(getRootTypeLabel(root)) + "</div>" +
+        "<div>ID：" + escapeHtml(root.userData.id || "") + "</div>";
+
+      setVectorInputs("selPos", root.position);
+      byId("selRotX").value = toFixed(THREE.MathUtils.radToDeg(root.rotation.x));
+      byId("selRotY").value = toFixed(THREE.MathUtils.radToDeg(root.rotation.y));
+      byId("selRotZ").value = toFixed(THREE.MathUtils.radToDeg(root.rotation.z));
+      byId("selScaleX").value = toFixed(root.scale.x);
+      byId("selScaleY").value = toFixed(root.scale.y);
+      byId("selScaleZ").value = toFixed(root.scale.z);
+
+      if (root.userData.kind === "line") {
+        root.updateWorldMatrix(true, true);
+
+        const lines = (root.userData.points || []).map((point, index) => {
+          const world = root.localToWorld(point.clone());
+          return "P" + index + " = " + formatVector(world);
+        });
+
+        summary.textContent = lines.join("\n");
+        return;
+      }
+
+      if (root.userData.kind === "polyhedron") {
+        summary.textContent =
+          "正多面體：" + (POLY_LABELS[root.userData.polyType] || root.userData.polyType) + "\n" +
+          "尺寸：" + toFixed(root.userData.size) + "\n" +
+          "中心：" + formatVector(root.getWorldPosition(new THREE.Vector3()));
+        return;
+      }
+
+      summary.textContent = "無額外資訊。";
+    }
+
+    function setSelectedInputsEnabled(enabled) {
+      [
+        "selPosX",
+        "selPosY",
+        "selPosZ",
+        "selRotX",
+        "selRotY",
+        "selRotZ",
+        "selScaleX",
+        "selScaleY",
+        "selScaleZ"
+      ].forEach((id) => {
+        byId(id).disabled = !enabled;
+      });
+    }
+
+    function getRootTypeLabel(root) {
+      if (root.userData.kind === "line") {
+        const type = root.userData.lineType;
+
+        if (type === "ray") {
+          return "射線";
+        }
+
+        if (type === "infinite") {
+          return "直線";
+        }
+
+        if (type === "polyline") {
+          return "折線 / 徒手線";
+        }
+
+        return "線段";
+      }
+
+      if (root.userData.kind === "polyhedron") {
+        return POLY_LABELS[root.userData.polyType] || "正多面體";
+      }
+
+      return root.userData.kind || "物件";
+    }
+
+    function applySelectedTransform() {
+      const root = state.selected;
+
+      if (!root) {
+        toast("尚未選取物件。");
+        return;
+      }
+
+      root.position.set(
+        safeNumber(byId("selPosX").value, root.position.x),
+        safeNumber(byId("selPosY").value, root.position.y),
+        safeNumber(byId("selPosZ").value, root.position.z)
+      );
+
+      root.rotation.set(
+        THREE.MathUtils.degToRad(safeNumber(byId("selRotX").value, 0)),
+        THREE.MathUtils.degToRad(safeNumber(byId("selRotY").value, 0)),
+        THREE.MathUtils.degToRad(safeNumber(byId("selRotZ").value, 0))
+      );
+
+      root.scale.set(
+        Math.max(0.001, safeNumber(byId("selScaleX").value, root.scale.x)),
+        Math.max(0.001, safeNumber(byId("selScaleY").value, root.scale.y)),
+        Math.max(0.001, safeNumber(byId("selScaleZ").value, root.scale.z))
+      );
+
+      root.updateMatrixWorld(true);
+      updateEndpointHandles(root);
+
+      if (selectionBox) {
+        selectionBox.update();
+      }
+
+      updateSelectedPanel();
+      pushHistory("套用座標變換");
+      toast("已套用座標變換。");
+    }
+
+    function applySelectedStyle() {
+      syncStateFromControls();
+
+      const root = state.selected;
+
+      if (!root) {
+        toast("尚未選取物件。");
+        return;
+      }
+
+      if (root.userData.kind === "line") {
+        root.userData.color = state.color;
+        root.userData.radius = state.lineRadius;
+        root.userData.visualLength = state.lineVisualLength;
+        renderLineRoot(root);
+        showEndpointHandles(root);
+        transformControls.detach();
+        transformControls.attach(root);
+      }
+
+      if (root.userData.kind === "polyhedron") {
+        root.userData.color = state.color;
+        root.userData.polyType = state.polyType;
+        root.userData.size = state.polySize;
+        root.userData.opacity = state.objectOpacity;
+        renderPolyhedronRoot(root);
+      }
+
+      if (selectionBox) {
+        selectionBox.update();
+      }
+
+      updateSelectedPanel();
+      pushHistory("套用樣式");
+      toast("已套用樣式。");
+    }
+
+    function sendSelectedLineEndpointsToInputs() {
+      const root = state.selected;
+
+      if (!root || root.userData.kind !== "line") {
+        toast("目前選取的不是線。");
+        return;
+      }
+
+      const points = root.userData.points || [];
+
+      if (points.length < 2) {
+        toast("線沒有足夠端點。");
+        return;
+      }
+
+      root.updateWorldMatrix(true, true);
+      const start = root.localToWorld(points[0].clone());
+      const end = root.localToWorld(points[1].clone());
+
+      setVectorInputs("lineStart", start);
+      setVectorInputs("lineEnd", end);
+      toast("已把前兩個端點送入精準輸入框。");
+    }
+
+    function applyLineInputsToSelected() {
+      const root = state.selected;
+
+      if (!root || root.userData.kind !== "line") {
+        toast("請先選取一條線。");
+        return;
+      }
+
+      const start = vectorFromInputs("lineStart");
+      const end = vectorFromInputs("lineEnd");
+
+      if (start.distanceTo(end) < EPSILON) {
+        toast("起點與終點太接近，未套用。");
+        return;
+      }
+
+      root.updateWorldMatrix(true, true);
+
+      const localStart = root.worldToLocal(start.clone());
+      const localEnd = root.worldToLocal(end.clone());
+
+      if (root.userData.lineType === "polyline") {
+        root.userData.points[0] = localStart;
+        root.userData.points[root.userData.points.length - 1] = localEnd;
+      } else {
+        root.userData.points = [localStart, localEnd];
+      }
+
+      renderLineRoot(root);
+      showEndpointHandles(root);
+      transformControls.detach();
+      transformControls.attach(root);
+
+      updateSelectedPanel();
+      pushHistory("套用線端點");
+      toast("已套用精準端點。");
+    }
+
+    function addPreciseLine() {
+      syncStateFromControls();
+
+      const start = vectorFromInputs("lineStart");
+      const end = vectorFromInputs("lineEnd");
+
+      const root = createLineRoot([start, end], {
+        lineType: state.lineType,
+        color: state.color,
+        radius: state.lineRadius,
+        visualLength: state.lineVisualLength
+      });
+
+      if (root) {
+        selectRoot(root);
+        pushHistory("精準新增線");
+      }
+    }
+
+    function addPrecisePolyhedron() {
+      syncStateFromControls();
+
+      const position = vectorFromInputs("poly");
+      const root = createPolyhedronRoot(state.polyType, position, {
+        color: state.color,
+        size: state.polySize,
+        opacity: state.objectOpacity
+      });
+
+      selectRoot(root);
+      pushHistory("精準新增正多面體");
+    }
+
+    function deleteSelected() {
+      const root = state.selected;
+
+      if (!root) {
+        toast("尚未選取物件。");
+        return;
+      }
+
+      selectRoot(null);
+      scene.remove(root);
+      sceneObjects.delete(root);
+      disposeObject(root);
+      updateObjectList();
+      pushHistory("刪除物件");
+      toast("已刪除物件。");
+    }
+
+    function duplicateSelected() {
+      const root = state.selected;
+
+      if (!root) {
+        toast("尚未選取物件。");
+        return;
+      }
+
+      const data = serializeRoot(root);
+      data.id = createId();
+      data.name = (data.name || "物件") + " 複製";
+
+      if (data.transform && Array.isArray(data.transform.position)) {
+        data.transform.position[0] += state.snapSize;
+        data.transform.position[1] += state.snapSize;
+      }
+
+      const copy = createObjectFromSerialized(data);
+
+      if (copy) {
+        selectRoot(copy);
+        pushHistory("複製物件");
+        toast("已複製物件。");
+      }
+    }
+
+    function clearAllObjects() {
+      if (sceneObjects.size === 0) {
+        toast("場景已經是空的。");
+        return;
+      }
+
+      const ok = window.confirm("確定要清空全部物件嗎？此動作可以用 Undo 復原。");
+
+      if (!ok) {
+        return;
+      }
+
+      clearSceneObjects();
+      pushHistory("清空場景");
+      toast("已清空場景。");
+    }
+
+    function clearSceneObjects() {
+      selectRoot(null);
+
+      for (const root of [...sceneObjects]) {
+        scene.remove(root);
+        disposeObject(root);
+      }
+
+      sceneObjects.clear();
+      updateObjectList();
+    }
+
+    function focusObject(root) {
+      if (!root) {
+        toast("尚未選取物件。");
+        return;
+      }
+
+      const box = new THREE.Box3().setFromObject(root);
+
+      if (box.isEmpty()) {
+        return;
+      }
+
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDimension = Math.max(size.x, size.y, size.z, 1);
+      const currentDirection = camera.position.clone().sub(orbit.target);
+
+      if (currentDirection.length() < EPSILON) {
+        currentDirection.set(1, 1, 1);
+      }
+
+      currentDirection.normalize();
+
+      const distance = maxDimension / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 2.2;
+      camera.position.copy(center.clone().addScaledVector(currentDirection, distance));
+      orbit.target.copy(center);
+      camera.near = Math.max(0.001, distance / 120);
+      camera.far = Math.max(2000, distance * 120);
+      camera.updateProjectionMatrix();
+      orbit.update();
+      toast("已聚焦選取物件。");
+    }
+
+    function setCameraPreset(view) {
+      const target = orbit.target.clone();
+      const distance = Math.max(10, camera.position.distanceTo(target));
+      const direction = new THREE.Vector3(1, 1, 1).normalize();
+      const up = new THREE.Vector3(0, 1, 0);
+
+      if (view === "front") {
+        direction.set(0, 0, 1);
+        up.set(0, 1, 0);
+      } else if (view === "top") {
+        direction.set(0, 1, 0);
+        up.set(0, 0, -1);
+      } else if (view === "right") {
+        direction.set(1, 0, 0);
+        up.set(0, 1, 0);
+      } else {
+        direction.set(1, 1, 1).normalize();
+        up.set(0, 1, 0);
+      }
+
+      camera.up.copy(up);
+      camera.position.copy(target.clone().addScaledVector(direction, distance));
+      camera.lookAt(target);
+      orbit.update();
+    }
+
+    function updateObjectList() {
+      const list = byId("objectList");
+      const selectedId = state.selected ? state.selected.userData.id : "";
+      list.innerHTML = "";
+
+      for (const root of sceneObjects) {
+        const option = document.createElement("option");
+        option.value = root.userData.id;
+        option.textContent =
+          getRootTypeLabel(root) + "｜" + (root.userData.name || root.name);
+
+        if (root.userData.id === selectedId) {
+          option.selected = true;
+        }
+
+        list.appendChild(option);
+      }
+    }
+
+    function findObjectById(id) {
+      for (const root of sceneObjects) {
+        if (root.userData.id === id) {
+          return root;
+        }
+      }
+
+      return null;
+    }
+
+    function serializeRoot(root) {
+      const base = {
+        id: root.userData.id,
+        name: root.userData.name || root.name,
+        kind: root.userData.kind,
+        transform: serializeTransform(root)
+      };
+
+      if (root.userData.kind === "line") {
+        return {
+          ...base,
+          points: (root.userData.points || []).map((point) => [point.x, point.y, point.z]),
+          lineType: root.userData.lineType,
+          color: root.userData.color,
+          radius: root.userData.radius,
+          visualLength: root.userData.visualLength,
+          opacity: root.userData.opacity ?? 1,
+          measurement: Boolean(root.userData.measurement)
+        };
+      }
+
+      if (root.userData.kind === "polyhedron") {
+        return {
+          ...base,
+          polyType: root.userData.polyType,
+          color: root.userData.color,
+          size: root.userData.size,
+          opacity: root.userData.opacity
+        };
+      }
+
+      return base;
+    }
+
+    function serializeTransform(object) {
+      return {
+        position: [object.position.x, object.position.y, object.position.z],
+        rotation: [object.rotation.x, object.rotation.y, object.rotation.z, object.rotation.order],
+        scale: [object.scale.x, object.scale.y, object.scale.z]
+      };
+    }
+
+    function applySerializedTransform(object, transform) {
+      if (!transform) {
+        return;
+      }
+
+      const position = transform.position || [0, 0, 0];
+      const rotation = transform.rotation || [0, 0, 0, "XYZ"];
+      const scale = transform.scale || [1, 1, 1];
+
+      object.position.set(
+        safeNumber(position[0], 0),
+        safeNumber(position[1], 0),
+        safeNumber(position[2], 0)
+      );
+
+      object.rotation.set(
+        safeNumber(rotation[0], 0),
+        safeNumber(rotation[1], 0),
+        safeNumber(rotation[2], 0),
+        rotation[3] || "XYZ"
+      );
+
+      object.scale.set(
+        Math.max(0.001, safeNumber(scale[0], 1)),
+        Math.max(0.001, safeNumber(scale[1], 1)),
+        Math.max(0.001, safeNumber(scale[2], 1))
+      );
+    }
+
+    function snapshotState() {
+      return {
+        app: "3D 空間繪圖工作室",
+        version: APP_VERSION,
+        savedAt: new Date().toISOString(),
+        settings: serializeSettings(),
+        camera: {
+          position: [camera.position.x, camera.position.y, camera.position.z],
+          target: [orbit.target.x, orbit.target.y, orbit.target.z],
+          up: [camera.up.x, camera.up.y, camera.up.z]
+        },
+        objects: [...sceneObjects].map(serializeRoot)
+      };
+    }
+
+    function serializeSettings() {
+      return {
+        mode: state.mode,
+        transformMode: state.transformMode,
+        plane: state.plane,
+        planeOffset: state.planeOffset,
+        snapEnabled: state.snapEnabled,
+        snapVertices: state.snapVertices,
+        snapSize: state.snapSize,
+        lineType: state.lineType,
+        lineRadius: state.lineRadius,
+        lineVisualLength: state.lineVisualLength,
+        color: state.color,
+        polyType: state.polyType,
+        polySize: state.polySize,
+        objectOpacity: state.objectOpacity
+      };
+    }
+
+    function loadState(data, options = {}) {
+      if (!data || !Array.isArray(data.objects)) {
+        throw new Error("檔案格式不正確。");
+      }
+
+      state.historyLock = true;
+      cancelDrawing(false);
+      clearSceneObjects();
+
+      if (data.settings) {
+        applySettings(data.settings);
+      }
+
+      for (const item of data.objects) {
+        createObjectFromSerialized(item);
+      }
+
+      if (data.camera) {
+        restoreCamera(data.camera);
+      }
+
+      selectRoot(null);
+      state.historyLock = false;
+      updateObjectList();
+      updatePlaneHelper();
+      updateStatus();
+      updateHint();
+
+      if (options.pushHistory) {
+        pushHistory("載入場景");
+      }
+    }
+
+    function applySettings(settings) {
+      const allowed = [
+        "mode",
+        "transformMode",
+        "plane",
+        "planeOffset",
+        "snapEnabled",
+        "snapVertices",
+        "snapSize",
+        "lineType",
+        "lineRadius",
+        "lineVisualLength",
+        "color",
+        "polyType",
+        "polySize",
+        "objectOpacity"
+      ];
+
+      for (const key of allowed) {
+        if (Object.prototype.hasOwnProperty.call(settings, key)) {
+          state[key] = settings[key];
+        }
+      }
+
+      state.snapSize = Math.max(0.01, safeNumber(state.snapSize, 1));
+      state.lineRadius = Math.max(0.005, safeNumber(state.lineRadius, 0.04));
+      state.lineVisualLength = Math.max(1, safeNumber(state.lineVisualLength, 60));
+      state.polySize = Math.max(0.05, safeNumber(state.polySize, 2));
+      state.objectOpacity = clamp(safeNumber(state.objectOpacity, 0.92), 0.05, 1);
+      state.planeOffset = safeNumber(state.planeOffset, 0);
+
+      syncControlsFromState();
+      setMode(MODE_LABELS[state.mode] ? state.mode : "select");
+      setTransformMode(["translate", "rotate", "scale"].includes(state.transformMode) ? state.transformMode : "translate");
+    }
+
+    function restoreCamera(cameraData) {
+      const position = cameraData.position || [9, 7, 9];
+      const target = cameraData.target || [0, 0, 0];
+      const up = cameraData.up || [0, 1, 0];
+
+      camera.position.set(
+        safeNumber(position[0], 9),
+        safeNumber(position[1], 7),
+        safeNumber(position[2], 9)
+      );
+
+      orbit.target.set(
+        safeNumber(target[0], 0),
+        safeNumber(target[1], 0),
+        safeNumber(target[2], 0)
+      );
+
+      camera.up.set(
+        safeNumber(up[0], 0),
+        safeNumber(up[1], 1),
+        safeNumber(up[2], 0)
+      );
+
+      camera.lookAt(orbit.target);
+      orbit.update();
+    }
+
+    function createObjectFromSerialized(item) {
+      try {
+        if (item.kind === "line") {
+          const points = (item.points || []).map((array) => new THREE.Vector3(
+            safeNumber(array[0], 0),
+            safeNumber(array[1], 0),
+            safeNumber(array[2], 0)
+          ));
+
+          const root = createLineRoot(points, {
+            id: item.id || createId(),
+            name: item.name || "線",
+            lineType: item.lineType || "segment",
+            color: item.color || "#38bdf8",
+            radius: Math.max(0.005, safeNumber(item.radius, 0.04)),
+            visualLength: Math.max(1, safeNumber(item.visualLength, 60)),
+            opacity: item.opacity ?? 1,
+            measurement: Boolean(item.measurement)
+          });
+
+          if (root) {
+            applySerializedTransform(root, item.transform);
+          }
+
+          return root;
+        }
+
+        if (item.kind === "polyhedron") {
+          const root = createPolyhedronRoot(item.polyType || "cube", new THREE.Vector3(), {
+            id: item.id || createId(),
+            name: item.name || "正多面體",
+            color: item.color || "#38bdf8",
+            size: Math.max(0.05, safeNumber(item.size, 2)),
+            opacity: clamp(safeNumber(item.opacity, 0.92), 0.05, 1)
+          });
+
+          applySerializedTransform(root, item.transform);
+          return root;
+        }
+      } catch (error) {
+        console.warn("載入物件失敗：", error);
+      }
+
+      return null;
+    }
+
+    function pushHistory(label) {
+      if (state.historyLock) {
+        return;
+      }
+
+      const json = JSON.stringify(snapshotState());
+
+      if (history.past.length > 0 && history.past[history.past.length - 1].json === json) {
+        return;
+      }
+
+      history.past.push({
+        json,
+        label: label || "",
+        time: Date.now()
+      });
+
+      if (history.past.length > 80) {
+        history.past.shift();
+      }
+
+      history.future = [];
+      updateHistoryButtons();
+      safeLocalStorageSet(STORAGE_KEY, json);
+      byId("restoreAutosaveBtn").disabled = false;
+    }
+
+    function undo() {
+      if (history.past.length <= 1) {
+        toast("沒有可復原的步驟。");
+        return;
+      }
+
+      const current = history.past.pop();
+      history.future.push(current);
+
+      const previous = history.past[history.past.length - 1];
+
+      try {
+        loadState(JSON.parse(previous.json), { pushHistory: false });
+        toast("Undo：" + (previous.label || "上一狀態"));
+      } catch (error) {
+        toast("Undo 失敗：" + error.message);
+      }
+
+      updateHistoryButtons();
+    }
+
+    function redo() {
+      if (history.future.length === 0) {
+        toast("沒有可重做的步驟。");
+        return;
+      }
+
+      const next = history.future.pop();
+      history.past.push(next);
+
+      try {
+        loadState(JSON.parse(next.json), { pushHistory: false });
+        toast("Redo：" + (next.label || "下一狀態"));
+      } catch (error) {
+        toast("Redo 失敗：" + error.message);
+      }
+
+      updateHistoryButtons();
+    }
+
+    function updateHistoryButtons() {
+      byId("undoBtn").disabled = history.past.length <= 1;
+      byId("redoBtn").disabled = history.future.length === 0;
+    }
+
+    function exportJSON() {
+      const data = JSON.stringify(snapshotState(), null, 2);
+      const filename = "3d-space-drawing-" + getTimestampForFilename() + ".json";
+      downloadBlob(filename, data, "application/json");
+      toast("已匯出 JSON。");
+    }
+
+    async function handleLoadFile(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+
+      if (!file) {
+        return;
+      }
+
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        loadState(data, { pushHistory: true });
+        toast("已載入 JSON 場景。");
+      } catch (error) {
+        toast("載入失敗：" + error.message);
+      }
+    }
+
+    function exportPNG() {
+      renderer.render(scene, camera);
+
+      if (renderer.domElement.toBlob) {
+        renderer.domElement.toBlob((blob) => {
+          if (!blob) {
+            toast("匯出 PNG 失敗。");
+            return;
+          }
+
+          downloadBlob(
+            "3d-space-drawing-" + getTimestampForFilename() + ".png",
+            blob,
+            "image/png"
+          );
+          toast("已匯出 PNG。");
+        }, "image/png");
+
+        return;
+      }
+
+      const dataUrl = renderer.domElement.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = "3d-space-drawing-" + getTimestampForFilename() + ".png";
+      link.click();
+      toast("已匯出 PNG。");
+    }
+
+    function restoreAutosave() {
+      const json = safeLocalStorageGet(STORAGE_KEY);
+
+      if (!json) {
+        toast("沒有暫存資料。");
+        return;
+      }
+
+      try {
+        const data = JSON.parse(json);
+        loadState(data, { pushHistory: true });
+        toast("已還原暫存資料。");
+      } catch (error) {
+        toast("還原暫存失敗：" + error.message);
+      }
+    }
+
+    function safeLocalStorageGet(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    }
+
+    function safeLocalStorageSet(key, value) {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch {
+        // 忽略瀏覽器儲存限制
+      }
+    }
+
+    function downloadBlob(filename, content, mime) {
+      const blob = content instanceof Blob
+        ? content
+        : new Blob([content], { type: mime || "application/octet-stream" });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1000);
+    }
+
+    function getTimestampForFilename() {
+      return new Date().toISOString().replaceAll(":", "-").replaceAll(".", "-");
+    }
+
+    function createDemoObjects() {
+      const skewLine = createLineRoot(
+        [
+          new THREE.Vector3(-4, -2, 0),
+          new THREE.Vector3(3, 2, 4)
+        ],
+        {
+          lineType: "segment",
+          color: "#f472b6",
+          radius: 0.06,
+          name: "示範歪斜線"
+        }
+      );
+
+      createLineRoot(
+        [
+          new THREE.Vector3(-3, 3, 1),
+          new THREE.Vector3(-1, 5, 2.5)
+        ],
+        {
+          lineType: "ray",
+          color: "#22c55e",
+          radius: 0.045,
+          visualLength: 45,
+          name: "示範射線"
+        }
+      );
+
+      createPolyhedronRoot("icosahedron", new THREE.Vector3(2, -2, 1.5), {
+        color: "#38bdf8",
+        size: 1.5,
+        opacity: 0.88,
+        name: "示範正二十面體"
+      });
+
+      createPolyhedronRoot("cube", new THREE.Vector3(-2, 2, 1), {
+        color: "#facc15",
+        size: 1.4,
+        opacity: 0.82,
+        name: "示範立方體"
+      });
+
+      if (skewLine) {
+        selectRoot(skewLine);
+      }
+
+      pushHistory("建立示範");
+      toast("已建立示範歪斜線與正多面體。");
+    }
+
+    function handleKeyDown(event) {
+      const active = document.activeElement;
+      const tagName = active ? active.tagName.toLowerCase() : "";
+
+      if (["input", "textarea", "select"].includes(tagName)) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+
+      if ((event.ctrlKey || event.metaKey) && key === "z") {
+        event.preventDefault();
+
+        if (event.shiftKey) {
+          redo();
+        } else {
+          undo();
+        }
+
+        return;
+      }
+
+      if ((event.ctrlKey || event.metaKey) && key === "y") {
+        event.preventDefault();
+        redo();
+        return;
+      }
+
+      if ((event.ctrlKey || event.metaKey) && key === "s") {
+        event.preventDefault();
+        exportJSON();
+        return;
+      }
+
+      if (event.key === "Escape") {
+        cancelDrawing(true);
+        return;
+      }
+
+      if (event.key === "Enter") {
+        finishPolyline();
+        return;
+      }
+
+      if (event.key === "Delete" || event.key === "Backspace") {
+        deleteSelected();
+        return;
+      }
+
+      if (key === "v") {
+        setMode("select");
+      } else if (key === "l") {
+        setMode("segment");
+      } else if (key === "p") {
+        setMode("polyline");
+      } else if (key === "f") {
+        setMode("freehand");
+      } else if (key === "o") {
+        setMode("polyhedron");
+      } else if (key === "m") {
+        setMode("measure");
+      } else if (key === "g") {
+        setTransformMode("translate");
+      } else if (key === "r") {
+        setTransformMode("rotate");
+      } else if (key === "s") {
+        setTransformMode("scale");
+      } else if (key === "1") {
+        setPlaneByKey("XY");
+      } else if (key === "2") {
+        setPlaneByKey("XZ");
+      } else if (key === "3") {
+        setPlaneByKey("YZ");
+      } else if (key === "4") {
+        setPlaneByKey("CAMERA");
+      }
+    }
+
+    function setPlaneByKey(plane) {
+      state.plane = plane;
+      byId("activePlane").value = plane;
+      updatePlaneHelper();
+      updateStatus();
+      updateHint();
+    }
+
+    function toast(message) {
+      const element = byId("toast");
+      element.textContent = message;
+      element.classList.add("show");
+
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        element.classList.remove("show");
+      }, 2600);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      orbit.update();
+
+      if (state.plane === "CAMERA") {
+        updatePlaneHelper();
+      }
+
+      if (state.selected && state.selected.userData.kind === "line") {
+        updateEndpointHandles(state.selected);
+      }
+
+      if (selectionBox) {
+        selectionBox.update();
+      }
+
+      renderer.render(scene, camera);
+    }
+  </script>
+</body>
+</html>
